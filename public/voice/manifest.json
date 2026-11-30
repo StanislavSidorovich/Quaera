@@ -1546,6 +1546,105 @@
           "bytes": 51376,
           "duration": 10.7
         },
+        "day-11-what-they-decide/m0": {
+          "speaker": "aoki",
+          "voice": "gemini",
+          "hash": "72763ae260",
+          "chars": 357,
+          "file": "ru/day-11-what-they-decide/m0.72763ae260.m4a",
+          "bytes": 105469,
+          "duration": 22.3
+        },
+        "day-11-what-they-decide/m1": {
+          "speaker": "manager",
+          "voice": "gemini",
+          "hash": "17f8cf96e7",
+          "chars": 346,
+          "file": "ru/day-11-what-they-decide/m1.17f8cf96e7.m4a",
+          "bytes": 118974,
+          "duration": 25.2
+        },
+        "day-12-three-answers/m0": {
+          "speaker": "manager",
+          "voice": "gemini",
+          "hash": "1a4ee37435",
+          "chars": 199,
+          "file": "ru/day-12-three-answers/m0.1a4ee37435.m4a",
+          "bytes": 60533,
+          "duration": 12.7
+        },
+        "day-12-three-answers/m1": {
+          "speaker": "tanaka",
+          "voice": "gemini",
+          "hash": "f3ca4ddc0b",
+          "chars": 111,
+          "file": "ru/day-12-three-answers/m1.f3ca4ddc0b.m4a",
+          "bytes": 53574,
+          "duration": 11.2
+        },
+        "day-12-three-answers/m2": {
+          "speaker": "aoki",
+          "voice": "gemini",
+          "hash": "d754581ffc",
+          "chars": 130,
+          "file": "ru/day-12-three-answers/m2.d754581ffc.m4a",
+          "bytes": 41582,
+          "duration": 8.7
+        },
+        "day-13-against-what/m0": {
+          "speaker": "manager",
+          "voice": "gemini",
+          "hash": "bacc45cd81",
+          "chars": 273,
+          "file": "ru/day-13-against-what/m0.bacc45cd81.m4a",
+          "bytes": 91638,
+          "duration": 19.2
+        },
+        "day-13-against-what/m1": {
+          "speaker": "aoki",
+          "voice": "gemini",
+          "hash": "3f1c5bb542",
+          "chars": 110,
+          "file": "ru/day-13-against-what/m1.3f1c5bb542.m4a",
+          "bytes": 34849,
+          "duration": 7.2
+        },
+        "day-14-raw-layer/m0": {
+          "speaker": "manager",
+          "voice": "gemini",
+          "hash": "732c6fcb6d",
+          "chars": 327,
+          "file": "ru/day-14-raw-layer/m0.732c6fcb6d.m4a",
+          "bytes": 98936,
+          "duration": 20.9
+        },
+        "day-14-raw-layer/m1": {
+          "speaker": "aoki",
+          "voice": "gemini",
+          "hash": "2b2034eb21",
+          "chars": 151,
+          "file": "ru/day-14-raw-layer/m1.2b2034eb21.m4a",
+          "bytes": 48711,
+          "duration": 10.2
+        },
+        "day-15-conclusion-first/m0": {
+          "speaker": "aoki",
+          "voice": "gemini",
+          "hash": "2a919f3062",
+          "chars": 252,
+          "file": "ru/day-15-conclusion-first/m0.2a919f3062.m4a",
+          "bytes": 70714,
+          "duration": 14.9
+        },
+        "day-15-conclusion-first/m1": {
+          "speaker": "manager",
+          "voice": "gemini",
+          "hash": "82c4da7166",
+          "chars": 238,
+          "file": "ru/day-15-conclusion-first/m1.82c4da7166.m4a",
+          "bytes": 79976,
+          "duration": 16.8
+        },
         "day-2-counting/m0": {
           "speaker": "manager",
           "voice": "gemini",
