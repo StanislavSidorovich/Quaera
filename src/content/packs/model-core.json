@@ -2582,6 +2582,35 @@
         "ALL(dim_product[brand])"
       ],
       "solution": "Brand Share :=\nDIVIDE(\n    SUM(fact_sellout[revenue]),\n    CALCULATE(\n        SUM(fact_sellout[revenue]),\n        ALL(dim_product[brand])\n    )\n)",
+      "result": {
+        "visual": "matrix",
+        "sql": "SELECT p.brand AS brand,\n       ROUND(SUM(f.revenue), 0) AS revenue,\n       ROUND(SUM(f.revenue) * 1.0 / (SELECT SUM(revenue) FROM fact_sellout), 4) AS brand_share\nFROM fact_sellout f\nJOIN dim_product p ON p.product_id = f.product_id\nGROUP BY p.brand\nORDER BY SUM(f.revenue) DESC, brand",
+        "totalSql": "SELECT NULL AS brand,\n       ROUND(SUM(revenue), 0) AS revenue,\n       ROUND(SUM(revenue) * 1.0 / SUM(revenue), 4) AS brand_share\nFROM fact_sellout",
+        "head": ["brand","revenue","brand_share"],
+        "rows": [
+          ["Fruvia",25465980,0.2007],
+          ["Aqualis",18841733,0.1485],
+          ["Krosti",18253054,0.1438],
+          ["Nettora",16165815,0.1274],
+          ["Milvara",14455910,0.1139],
+          ["Vitanor",13327152,0.105],
+          ["Pyrexan",9862223,0.0777],
+          ["Gastrivo",6872333,0.0542],
+          ["Rhinolar",3666991,0.0289]
+        ],
+        "rowCount": 9,
+        "total": [null,126911191,1],
+        "fmt": {
+          "revenue": "money",
+          "brand_share": "pct"
+        },
+        "labels": {
+          "brand": "Бренд",
+          "revenue": "Total Revenue",
+          "brand_share": "Brand Share"
+        },
+        "caption": "Матрица по брендам, срезов на странице нет"
+      },
       "hints": [
         "Знаменатель должен считаться так, как будто фильтра по бренду нет вовсе.",
         "Снять фильтр нужно с одной колонки, а не со всей таблицы товаров: срез по категории на странице обязан уцелеть."
@@ -2602,6 +2631,22 @@
         "KEEPFILTERS"
       ],
       "solution": "Aqualis Revenue :=\nCALCULATE(\n    SUM(fact_sellout[revenue]),\n    KEEPFILTERS(dim_product[brand] = \"Aqualis\")\n)",
+      "result": {
+        "visual": "card",
+        "sql": "SELECT ROUND(SUM(f.revenue), 0) AS aqualis_revenue\nFROM fact_sellout f\nJOIN dim_product p ON p.product_id = f.product_id\nWHERE p.brand = 'Nettora' AND p.brand = 'Aqualis'",
+        "head": ["aqualis_revenue"],
+        "rows": [
+          [null]
+        ],
+        "rowCount": 1,
+        "fmt": {
+          "aqualis_revenue": "money"
+        },
+        "labels": {
+          "aqualis_revenue": "Aqualis Revenue"
+        },
+        "caption": "Карточка при срезе по бренду «Nettora»"
+      },
       "hints": [
         "По умолчанию условие CALCULATE замещает всё, что уже стояло на этой колонке. Нужна обёртка, которая это отменяет.",
         "Название функции прямо говорит, что она делает с уже существующими фильтрами."
@@ -2622,6 +2667,41 @@
         "DATESYTD"
       ],
       "solution": "Revenue YTD :=\nCALCULATE(\n    SUM(fact_sellout[revenue]),\n    DATESYTD(dim_date[date_id])\n)",
+      "result": {
+        "visual": "matrix",
+        "sql": "WITH m AS (\n  SELECT substr(week_start, 1, 7) AS month, SUM(revenue) AS r\n  FROM fact_sellout\n  WHERE week_start >= '2025-01-01' AND week_start < '2026-01-01'\n  GROUP BY substr(week_start, 1, 7)\n)\nSELECT month,\n       ROUND(r, 0) AS revenue,\n       ROUND(SUM(r) OVER (ORDER BY month), 0) AS ytd\nFROM m\nORDER BY month",
+        "totalSql": "SELECT NULL AS month,\n       ROUND(SUM(revenue), 0) AS revenue,\n       ROUND(SUM(revenue), 0) AS ytd\nFROM fact_sellout\nWHERE week_start >= '2025-01-01' AND week_start < '2026-01-01'",
+        "head": ["month","revenue","ytd"],
+        "rows": [
+          ["2025-01",3716939,3716939],
+          ["2025-02",4154890,7871829],
+          ["2025-03",4694330,12566159],
+          ["2025-04",4898394,17464553],
+          ["2025-05",3870705,21335258],
+          ["2025-06",5098812,26434070],
+          ["2025-07",3968902,30402972],
+          ["2025-08",4265300,34668272],
+          ["2025-09",5148871,39817143],
+          ["2025-10",3771360,43588503],
+          ["2025-11",3537286,47125789],
+          ["2025-12",4408098,51533887]
+        ],
+        "rowCount": 12,
+        "total": [null,51533887,51533887],
+        "fmt": {
+          "revenue": "money",
+          "ytd": "money"
+        },
+        "focus": {
+          "month": "2025-03"
+        },
+        "labels": {
+          "month": "Месяц",
+          "revenue": "Total Revenue",
+          "ytd": "Revenue YTD"
+        },
+        "caption": "Матрица по месяцам, на странице срез: год 2025"
+      },
       "hints": [
         "Функция принимает колонку дат и возвращает набор дат от начала года до конца текущего фильтра.",
         "В названии зашита аббревиатура «с начала года»."
@@ -2643,6 +2723,43 @@
         "PreviousRevenue"
       ],
       "solution": "Revenue Growth % :=\nVAR CurrentRevenue = SUM(fact_sellout[revenue])\nVAR PreviousRevenue =\n    CALCULATE(\n        SUM(fact_sellout[revenue]),\n        SAMEPERIODLASTYEAR(dim_date[date_id])\n    )\nRETURN\n    DIVIDE(CurrentRevenue - PreviousRevenue, PreviousRevenue)",
+      "result": {
+        "visual": "matrix",
+        "sql": "WITH m AS (\n  SELECT substr(week_start, 1, 7) AS month, SUM(revenue) AS r\n  FROM fact_sellout\n  GROUP BY substr(week_start, 1, 7)\n)\nSELECT a.month AS month,\n       ROUND(a.r, 0) AS revenue,\n       ROUND(b.r, 0) AS revenue_ly,\n       ROUND(a.r / NULLIF(b.r, 0) - 1, 4) AS growth\nFROM m a\nLEFT JOIN m b ON b.month = (CAST(substr(a.month, 1, 4) AS INTEGER) - 1) || substr(a.month, 5)\nWHERE a.month LIKE '2025-%'\nORDER BY a.month",
+        "totalSql": "SELECT NULL AS month,\n       ROUND(SUM(CASE WHEN week_start LIKE '2025-%' THEN revenue END), 0) AS revenue,\n       ROUND(SUM(CASE WHEN week_start LIKE '2024-%' THEN revenue END), 0) AS revenue_ly,\n       ROUND(SUM(CASE WHEN week_start LIKE '2025-%' THEN revenue END)\n             / NULLIF(SUM(CASE WHEN week_start LIKE '2024-%' THEN revenue END), 0) - 1, 4) AS growth\nFROM fact_sellout",
+        "head": ["month","revenue","revenue_ly","growth"],
+        "rows": [
+          ["2025-01",3716939,4028447,-0.0773],
+          ["2025-02",4154890,3506813,0.1848],
+          ["2025-03",4694330,4392846,0.0686],
+          ["2025-04",4898394,4264590,0.1486],
+          ["2025-05",3870705,3604415,0.0739],
+          ["2025-06",5098812,3942153,0.2934],
+          ["2025-07",3968902,4618502,-0.1407],
+          ["2025-08",4265300,4109955,0.0378],
+          ["2025-09",5148871,4660840,0.1047],
+          ["2025-10",3771360,3516198,0.0726],
+          ["2025-11",3537286,3787794,-0.0661],
+          ["2025-12",4408098,5085518,-0.1332]
+        ],
+        "rowCount": 12,
+        "total": [null,51533887,49518071,0.0407],
+        "fmt": {
+          "revenue": "money",
+          "revenue_ly": "money",
+          "growth": "pct"
+        },
+        "focus": {
+          "month": "2025-03"
+        },
+        "labels": {
+          "month": "Месяц",
+          "revenue": "Total Revenue",
+          "revenue_ly": "Revenue LY",
+          "growth": "Revenue Growth %"
+        },
+        "caption": "Матрица по месяцам, на странице срез: год 2025"
+      },
       "hints": [
         "Первый пропуск — функция, которая сдвигает текущий набор дат ровно на год назад, сохраняя длину периода.",
         "Рост считается от базы сравнения, а не от того, что получилось: подумайте, какая из двух переменных стоит в знаменателе."

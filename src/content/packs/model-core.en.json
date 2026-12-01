@@ -1858,6 +1858,12 @@
     {
       "id": "mdl-058",
       "title": "A share that is no longer one hundred percent",
+      "resultCaption": "Matrix by brand, no slicers on the page",
+      "resultLabels": {
+        "brand": "Brand",
+        "revenue": "Total Revenue",
+        "brand_share": "Brand Share"
+      },
       "brief": "A matrix by brand: every row shows that brand’s share of total revenue. The denominator has to stay the overall total even though the matrix row already filters by brand.",
       "goal": "Fill in the CALCULATE argument that clears the brand filter from the denominator without touching the other filters on the page.",
       "hints": [
@@ -1869,6 +1875,10 @@
     {
       "id": "mdl-059",
       "title": "A filter that is combined with the slicer",
+      "resultCaption": "Card with the brand slicer set to Nettora",
+      "resultLabels": {
+        "aqualis_revenue": "Aqualis Revenue"
+      },
       "brief": "An Aqualis revenue measure on a page with a brand slicer shows Aqualis revenue even when the slicer has Nettora selected. The measure should respect what the person picked and return blank when the brands do not overlap.",
       "goal": "Fill in the function that makes the measure’s condition intersect with the page filter instead of replacing it.",
       "hints": [
@@ -1880,6 +1890,12 @@
     {
       "id": "mdl-060",
       "title": "Accumulating from the start of the year",
+      "resultCaption": "Matrix by month, one slicer on the page: year 2025",
+      "resultLabels": {
+        "month": "Month",
+        "revenue": "Total Revenue",
+        "ytd": "Revenue YTD"
+      },
       "brief": "A matrix by month needs revenue accumulated from January up to the current row. In the March row that should be January plus February plus March.",
       "goal": "Fill in the function that widens the date filter from the start of the year to the end of the current period.",
       "hints": [
@@ -1891,6 +1907,13 @@
     {
       "id": "mdl-061",
       "title": "Growth against last year",
+      "resultCaption": "Matrix by month, one slicer on the page: year 2025",
+      "resultLabels": {
+        "month": "Month",
+        "revenue": "Total Revenue",
+        "revenue_ly": "Revenue LY",
+        "growth": "Revenue Growth %"
+      },
       "brief": "You need the growth percentage against the same period a year earlier. The first blank is the period shift, the second is the denominator of the fraction, and the second is where people usually get it wrong.",
       "goal": "Fill in the shift back by one year and the denominator the growth is measured from.",
       "hints": [
