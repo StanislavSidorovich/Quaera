@@ -2036,7 +2036,7 @@
     {
       "id": "mdl-069",
       "title": "Checking revenue without a ready made column",
-      "resultCaption": "Matrix by region, no slicers on the page",
+      "resultCaption": "Matrix by region, no slicers on the page; Revenue Check differs from Revenue by a few yen because avg_price is rounded",
       "resultLabels": {
         "region": "Region",
         "revenue": "Total Revenue",
