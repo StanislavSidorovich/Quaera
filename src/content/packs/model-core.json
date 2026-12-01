@@ -2780,6 +2780,36 @@
         "CALCULATE(SUM(fact_sellout[revenue]))"
       ],
       "solution": "Avg Revenue per Customer :=\nAVERAGEX(\n    VALUES(dim_customer[customer_id]),\n    CALCULATE(SUM(fact_sellout[revenue]))\n)",
+      "result": {
+        "visual": "matrix",
+        "sql": "SELECT region,\n       ROUND(AVG(rev), 0) AS avg_revenue\nFROM (\n  SELECT r.region_name AS region, f.customer_id, SUM(f.revenue) AS rev\n  FROM fact_sellout f\nJOIN dim_customer c ON c.customer_id = f.customer_id\nJOIN dim_region r ON r.region_id = c.region_id\n  GROUP BY r.region_name, f.customer_id\n)\nGROUP BY region\nORDER BY AVG(rev) DESC, region",
+        "totalSql": "SELECT NULL AS region,\n       ROUND(AVG(rev), 0) AS avg_revenue\nFROM (\n  SELECT customer_id, SUM(revenue) AS rev\n  FROM fact_sellout\n  GROUP BY customer_id\n)",
+        "head": ["region","avg_revenue"],
+        "rows": [
+          ["Saitama",2407194],
+          ["Tokyo",1775298],
+          ["Chiba",1525213],
+          ["Hokkaido",1501571],
+          ["Hiroshima",1386825],
+          ["Aichi",1316819],
+          ["Kanagawa",1186311],
+          ["Miyagi",1022805],
+          ["Ibaraki",756802],
+          ["Osaka",606274],
+          ["Hyogo",570568],
+          ["Fukuoka",526450]
+        ],
+        "rowCount": 16,
+        "total": [null,961448],
+        "fmt": {
+          "avg_revenue": "money"
+        },
+        "labels": {
+          "region": "Регион",
+          "avg_revenue": "Avg Revenue per Customer"
+        },
+        "caption": "Матрица по регионам, срезов на странице нет"
+      },
       "hints": [
         "SUM внутри итератора сам по себе посчитает всю таблицу целиком, одинаково для каждой строки перебора.",
         "Превратить контекст строки в фильтр-контекст умеет ровно одна функция, и второго аргумента ей для этого не нужно."
@@ -2800,6 +2830,38 @@
         "ALLEXCEPT"
       ],
       "solution": "Region Revenue :=\nCALCULATE(\n    SUM(fact_sellout[revenue]),\n    ALLEXCEPT(dim_customer, dim_customer[region_id])\n)",
+      "result": {
+        "visual": "matrix",
+        "sql": "SELECT c.city AS city,\n       ROUND(SUM(f.revenue), 0) AS revenue,\n       (SELECT ROUND(SUM(f2.revenue), 0)\n        FROM fact_sellout f2\n        JOIN dim_customer c2 ON c2.customer_id = f2.customer_id\n        WHERE c2.region_id = c.region_id) AS region_revenue\nFROM fact_sellout f\nJOIN dim_customer c ON c.customer_id = f.customer_id\nGROUP BY c.city, c.region_id\nORDER BY SUM(f.revenue) DESC, city",
+        "totalSql": "SELECT NULL AS city,\n       ROUND(SUM(revenue), 0) AS revenue,\n       ROUND(SUM(revenue), 0) AS region_revenue\nFROM fact_sellout",
+        "head": ["city","revenue","region_revenue"],
+        "rows": [
+          ["Kawaguchi",14501095,16850358],
+          ["Ishinomaki",11934434,13296462],
+          ["Hiroshima",9983004,11094600],
+          ["Tokyo",8876489,8876489],
+          ["Asahikawa",8768543,10510999],
+          ["Nagoya",8310425,14485006],
+          ["Chiba",8082512,9151278],
+          ["Yokohama",6650924,9490486],
+          ["Osaka",4850189,4850189],
+          ["Toyota",4373022,14485006],
+          ["Tsukuba",3339641,4540810],
+          ["Kitakyushu",3154196,4211600]
+        ],
+        "rowCount": 30,
+        "total": [null,126911191,126911191],
+        "fmt": {
+          "revenue": "money",
+          "region_revenue": "money"
+        },
+        "labels": {
+          "city": "Город",
+          "revenue": "Total Revenue",
+          "region_revenue": "Region Revenue"
+        },
+        "caption": "Матрица по городам, срезов на странице нет"
+      },
       "hints": [
         "Нужна функция, которая снимает фильтры со всей таблицы, но перечисленные колонки оставляет нетронутыми.",
         "Название читается буквально: всё, кроме перечисленного."
@@ -2820,6 +2882,35 @@
         "dim_product[list_price] >= 500"
       ],
       "solution": "Price Segment =\nIF(\n    dim_product[list_price] >= 500,\n    \"premium\",\n    \"mass\"\n)",
+      "result": {
+        "visual": "column",
+        "sql": "SELECT product_name,\n       list_price,\n       CASE WHEN list_price >= 500 THEN 'premium' ELSE 'mass' END AS price_segment\nFROM dim_product\nORDER BY list_price DESC, product_id",
+        "head": ["product_name","list_price","price_segment"],
+        "rows": [
+          ["Vitanor Omega-3 x60",812,"premium"],
+          ["Vitanor Forte x30",742,"premium"],
+          ["Gastrivo x40",705,"premium"],
+          ["Vitanor Multi x30",596,"premium"],
+          ["Vitanor Magnesium B6 x50",524,"premium"],
+          ["Gastrivo Suspension 200 ml",488,"mass"],
+          ["Vitanor D3 x60",458,"mass"],
+          ["Gastrivo x20",412,"mass"],
+          ["Pyrexan 500 mg x20",372,"mass"],
+          ["Rhinolar Active Spray 15 ml",348,"mass"],
+          ["Pyrexan Kids Syrup 100 ml",341,"mass"],
+          ["Pyrexan Forte x10",298,"mass"]
+        ],
+        "rowCount": 47,
+        "fmt": {
+          "list_price": "money"
+        },
+        "labels": {
+          "product_name": "Товар",
+          "list_price": "list_price",
+          "price_segment": "Price Segment"
+        },
+        "caption": "Таблица товаров с новой колонкой, по убыванию цены"
+      },
       "hints": [
         "Колонка вычисляется в контексте строки: обращение к колонке таблицы даёт значение текущей строки, а не итог по всей таблице.",
         "Порог назван в постановке, сравнивать надо прайсовую цену товара."
@@ -2840,6 +2931,35 @@
         "DISTINCTCOUNT(fact_sellout[product_id])"
       ],
       "solution": "Active SKUs :=\n    DISTINCTCOUNT(fact_sellout[product_id])",
+      "result": {
+        "visual": "matrix",
+        "sql": "SELECT p.brand AS brand,\n       ROUND(SUM(f.revenue), 0) AS revenue,\n       NULLIF(COUNT(DISTINCT f.product_id), 0) AS active_skus\nFROM fact_sellout f\nJOIN dim_product p ON p.product_id = f.product_id\nGROUP BY p.brand\nORDER BY SUM(f.revenue) DESC, brand",
+        "totalSql": "SELECT NULL AS brand,\n       ROUND(SUM(revenue), 0) AS revenue,\n       NULLIF(COUNT(DISTINCT product_id), 0) AS active_skus\nFROM fact_sellout",
+        "head": ["brand","revenue","active_skus"],
+        "rows": [
+          ["Fruvia",25465980,6],
+          ["Aqualis",18841733,6],
+          ["Krosti",18253054,6],
+          ["Nettora",16165815,5],
+          ["Milvara",14455910,6],
+          ["Vitanor",13327152,5],
+          ["Pyrexan",9862223,5],
+          ["Gastrivo",6872333,4],
+          ["Rhinolar",3666991,4]
+        ],
+        "rowCount": 9,
+        "total": [null,126911191,47],
+        "fmt": {
+          "revenue": "money",
+          "active_skus": "int"
+        },
+        "labels": {
+          "brand": "Бренд",
+          "revenue": "Total Revenue",
+          "active_skus": "Active SKUs"
+        },
+        "caption": "Матрица по брендам, срезов на странице нет"
+      },
       "hints": [
         "Считать надо не строки продаж, а различные значения ключа товара в них.",
         "Функция называется так же, как приём: посчитать различные."
@@ -2860,6 +2980,31 @@
         "dim_date[year] * 100 + dim_date[month]"
       ],
       "solution": "Month Sort =\n    dim_date[year] * 100 + dim_date[month]",
+      "result": {
+        "visual": "column",
+        "sql": "SELECT DISTINCT month_name,\n       year * 100 + month AS month_sort\nFROM dim_date\nORDER BY month_sort",
+        "head": ["month_name","month_sort"],
+        "rows": [
+          ["January",202401],
+          ["February",202402],
+          ["March",202403],
+          ["April",202404],
+          ["May",202405],
+          ["June",202406],
+          ["July",202407],
+          ["August",202408],
+          ["September",202409],
+          ["October",202410],
+          ["November",202411],
+          ["December",202412]
+        ],
+        "rowCount": 30,
+        "labels": {
+          "month_name": "month_name",
+          "month_sort": "Month Sort"
+        },
+        "caption": "Календарь: по одной строке на месяц"
+      },
       "hints": [
         "Одного номера месяца мало: январь двух разных лет получит одно и то же значение и встанет одной позицией.",
         "Год надо сдвинуть влево настолько, чтобы номер месяца на него не наезжал."

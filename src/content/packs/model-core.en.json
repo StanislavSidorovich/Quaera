@@ -1925,6 +1925,11 @@
     {
       "id": "mdl-062",
       "title": "Average revenue per outlet",
+      "resultCaption": "Matrix by region, no slicers on the page",
+      "resultLabels": {
+        "region": "Region",
+        "avg_revenue": "Avg Revenue per Customer"
+      },
       "brief": "You need average revenue per retail outlet. The iterator walks through outlets, but the sum over the whole fact table inside it has no idea the walk is happening row by row.",
       "goal": "Fill in the expression that turns the iterator’s current row into a filter for the sum.",
       "hints": [
@@ -1936,6 +1941,12 @@
     {
       "id": "mdl-063",
       "title": "The region total in every city row",
+      "resultCaption": "Matrix by city, no slicers on the page",
+      "resultLabels": {
+        "city": "City",
+        "revenue": "Total Revenue",
+        "region_revenue": "Region Revenue"
+      },
       "brief": "In a matrix by city you need the total for that city’s region next to the city revenue, so that a city share of the region can be computed. The city filter has to go while the region filter stays.",
       "goal": "Fill in the function that clears every filter from the customer table except the one on region.",
       "hints": [
@@ -1947,6 +1958,12 @@
     {
       "id": "mdl-064",
       "title": "A segment that has to be a column",
+      "resultCaption": "Product table with the new column, by price descending",
+      "resultLabels": {
+        "product_name": "Product",
+        "list_price": "list_price",
+        "price_segment": "Price Segment"
+      },
       "brief": "The category manager wants every report sliced by price segment: 500 yen and above is premium, cheaper than that is mass. The segment is needed as an axis to slice by, not as a number in a cell.",
       "goal": "Fill in the condition of a calculated column that labels products by segment.",
       "hints": [
@@ -1958,6 +1975,12 @@
     {
       "id": "mdl-065",
       "title": "How many products are in the slice",
+      "resultCaption": "Matrix by brand, no slicers on the page",
+      "resultLabels": {
+        "brand": "Brand",
+        "revenue": "Total Revenue",
+        "active_skus": "Active SKUs"
+      },
       "brief": "The report needs a second figure next to revenue: how many different products were sold in the selected slice. A column cannot hold it, because the number depends on what the reader picked on the page.",
       "goal": "Fill in the formula of a measure that counts the distinct products in the current context.",
       "hints": [
@@ -1969,6 +1992,11 @@
     {
       "id": "mdl-066",
       "title": "Months lining up alphabetically",
+      "resultCaption": "Calendar table: one row per month",
+      "resultLabels": {
+        "month_name": "month_name",
+        "month_sort": "Month Sort"
+      },
       "brief": "In the monthly report the columns run from August to September by way of February: the report sorts month names as text. A column is needed that they can be sorted by properly.",
       "goal": "Fill in the expression of a sort column that puts months in one increasing order across years.",
       "hints": [
