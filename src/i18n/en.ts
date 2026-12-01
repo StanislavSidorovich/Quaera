@@ -1111,7 +1111,7 @@ export const en = {
     resultVisualEmpty: 'The visual is empty: no rows with data.',
     resultMore: (n: number) => `${n} more ▾`,
     resultLess: 'collapse ▴',
-    resultAllRows: (n: number) => `Total rows: ${n}`,
+    resultAllRows: (n: number) => `Total rows: ${n.toLocaleString('en-US')}`,
     resultNote: 'There is no Power BI in the browser: the numbers were precomputed with the same calculation in SQL on Kaiyo.',
     solutionSummary: 'Show reference solution',
     nextBtn: 'Next',

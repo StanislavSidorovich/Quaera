@@ -59,7 +59,13 @@
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--bg-sunken);
+  /* Тень у края, за которым есть прокрутка: «покрывающие» градиенты local прячут её, когда край достигнут. */
+  background:
+    linear-gradient(to right, var(--bg-sunken) 30%, transparent) left / 28px 100% no-repeat local,
+    linear-gradient(to left, var(--bg-sunken) 30%, transparent) right / 28px 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--text) 28%, transparent), transparent) left / 12px 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--text) 28%, transparent), transparent) right / 12px 100% no-repeat scroll,
+    var(--bg-sunken);
 }
 .result-grid th.num,
 .result-grid td.num {

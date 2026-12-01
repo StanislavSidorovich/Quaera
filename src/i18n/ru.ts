@@ -1904,7 +1904,7 @@ export const ru = {
     resultVisualEmpty: 'Визуал пуст: ни одной строки с данными.',
     resultMore: (n: number) => `ещё ${n} ▾`,
     resultLess: 'свернуть ▴',
-    resultAllRows: (n: number) => `Всего строк: ${n}`,
+    resultAllRows: (n: number) => `Всего строк: ${n.toLocaleString('ru-RU')}`,
     resultNote: 'Power BI в браузере нет: числа посчитаны заранее тем же расчётом на SQL по Kaiyo.',
     solutionSummary: 'Показать эталонное решение',
     nextBtn: 'Дальше',
