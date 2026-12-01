@@ -2019,6 +2019,12 @@
     {
       "id": "mdl-068",
       "title": "How far the row price sits from the overall one",
+      "resultCaption": "Sales table with the new column, in row order",
+      "resultLabels": {
+        "sellout_id": "sellout_id",
+        "avg_price": "avg_price",
+        "price_delta": "Price Delta"
+      },
       "brief": "An analyst is looking for sales that went well below the usual price. A column is needed for how far the price of this sale differs from the average across the whole table, so one formula holds both the value of the row and the total over all rows.",
       "goal": "Fill in what gets subtracted: the average price across the whole sales table.",
       "hints": [
@@ -2030,6 +2036,12 @@
     {
       "id": "mdl-069",
       "title": "Checking revenue without a ready made column",
+      "resultCaption": "Matrix by region, no slicers on the page",
+      "resultLabels": {
+        "region": "Region",
+        "revenue": "Total Revenue",
+        "revenue_check": "Revenue Check"
+      },
       "brief": "The financial controller does not trust the revenue column and asks for it to be recomputed from units and price. As a measure rather than a column: taking up space in the fact table is not wanted, and the slice has to work.",
       "goal": "Fill in the name of the function that walks the rows of the table and adds up what was computed for each one.",
       "hints": [
@@ -2041,6 +2053,12 @@
     {
       "id": "mdl-070",
       "title": "A discount share that cannot be averaged",
+      "resultCaption": "Matrix by distributor: before and after",
+      "resultLabels": {
+        "distributor": "Distributor",
+        "avg_of_pct": "AVERAGE(discount %)",
+        "discount_share": "Discount Share"
+      },
       "brief": "The report by distributor needs the share of discount in shipments. Right now it is computed as the average of the per row percentages, and in the total row it does not match what dividing the sums gives.",
       "goal": "Fill in the numerator and the denominator of a measure that computes the share as a ratio of two additive quantities.",
       "hints": [
@@ -2069,6 +2087,12 @@
     {
       "id": "mdl-072",
       "title": "A benchmark that does not move with the slicer",
+      "resultCaption": "Matrix by region, one slicer on the page: brand Aqualis",
+      "resultLabels": {
+        "region": "Region",
+        "revenue": "Total Revenue",
+        "nettora": "Nettora Revenue"
+      },
       "brief": "There is a brand slicer on the page, and next to the revenue of the selected brand the report needs the revenue of Nettora as a benchmark to compare against. It has to stay put whichever brand the reader picks.",
       "goal": "Fill in the condition that adds a brand filter to the context of the cell.",
       "hints": [
@@ -2080,6 +2104,10 @@
     {
       "id": "mdl-073",
       "title": "Two conditions side by side",
+      "resultCaption": "Card, no slicers on the page",
+      "resultLabels": {
+        "nettora_tokyo": "Nettora Tokyo"
+      },
       "brief": "The same benchmark is now wanted more precisely: the revenue of Nettora in Tokyo only. Two conditions are placed side by side, and you have to know what the model will do with them, add them up or intersect them.",
       "goal": "Fill in both conditions: brand in the product dimension and region name in the region dimension.",
       "hints": [

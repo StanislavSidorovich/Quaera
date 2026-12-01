@@ -3045,6 +3045,36 @@
         "DIVIDE(SUM(fact_sellout[revenue]), SUM(fact_sellout[units]))"
       ],
       "solution": "Price Delta =\n    fact_sellout[avg_price] - DIVIDE(SUM(fact_sellout[revenue]), SUM(fact_sellout[units]))",
+      "result": {
+        "visual": "column",
+        "sql": "SELECT sellout_id,\n       avg_price,\n       ROUND(avg_price - (SELECT SUM(revenue) / SUM(units) FROM fact_sellout), 2) AS price_delta\nFROM fact_sellout\nORDER BY sellout_id",
+        "head": ["sellout_id","avg_price","price_delta"],
+        "rows": [
+          [1,199.16,81.24],
+          [2,199.64,81.72],
+          [3,200.47,82.55],
+          [4,196.88,78.96],
+          [5,196.22,78.3],
+          [6,135.24,17.32],
+          [7,130.22,12.3],
+          [8,198.88,80.96],
+          [9,200.58,82.66],
+          [10,198.02,80.1],
+          [11,197.25,79.33],
+          [12,195.22,77.3]
+        ],
+        "rowCount": 118449,
+        "fmt": {
+          "avg_price": "num",
+          "price_delta": "num"
+        },
+        "labels": {
+          "sellout_id": "sellout_id",
+          "avg_price": "avg_price",
+          "price_delta": "Price Delta"
+        },
+        "caption": "Таблица продаж с новой колонкой, по порядку строк"
+      },
       "hints": [
         "Среднюю цену нельзя взять средним колонки с ценой строки: цена не складывается. Её получают делением выручки на штуки.",
         "Агрегат внутри вычисляемой колонки не ограничен строкой — именно это здесь и нужно."
@@ -3065,6 +3095,38 @@
         "SUMX"
       ],
       "solution": "Revenue Check :=\nSUMX(\n    fact_sellout,\n    fact_sellout[units] * fact_sellout[avg_price]\n)",
+      "result": {
+        "visual": "matrix",
+        "sql": "SELECT r.region_name AS region,\n       ROUND(SUM(f.revenue), 0) AS revenue,\n       ROUND(SUM(f.units * f.avg_price), 0) AS revenue_check\nFROM fact_sellout f\nJOIN dim_customer c ON c.customer_id = f.customer_id\nJOIN dim_region r ON r.region_id = c.region_id\nGROUP BY r.region_name\nORDER BY SUM(f.revenue) DESC, region",
+        "totalSql": "SELECT NULL AS region,\n       ROUND(SUM(revenue), 0) AS revenue,\n       ROUND(SUM(units * avg_price), 0) AS revenue_check\nFROM fact_sellout",
+        "head": ["region","revenue","revenue_check"],
+        "rows": [
+          ["Saitama",16850358,16850348],
+          ["Aichi",14485006,14485003],
+          ["Miyagi",13296462,13296469],
+          ["Hiroshima",11094600,11094595],
+          ["Hokkaido",10510999,10510998],
+          ["Kanagawa",9490486,9490486],
+          ["Chiba",9151278,9151279],
+          ["Tokyo",8876489,8876487],
+          ["Hyogo",5705679,5705677],
+          ["Osaka",4850189,4850190],
+          ["Ibaraki",4540810,4540811],
+          ["Fukuoka",4211600,4211601]
+        ],
+        "rowCount": 16,
+        "total": [null,126911191,126911176],
+        "fmt": {
+          "revenue": "money",
+          "revenue_check": "money"
+        },
+        "labels": {
+          "region": "Регион",
+          "revenue": "Total Revenue",
+          "revenue_check": "Revenue Check"
+        },
+        "caption": "Матрица по регионам, срезов на странице нет"
+      },
       "hints": [
         "Обычный SUM берёт одну колонку, а сложить надо произведение двух — значит нужна функция, создающая контекст строки сама.",
         "Имя такой функции отличается от имени обычной агрегации одной буквой на конце."
@@ -3086,6 +3148,38 @@
         "SUM(fact_sellin[gross_amount])"
       ],
       "solution": "Discount Share :=\nDIVIDE(\n    SUM(fact_sellin[discount_amount]),\n    SUM(fact_sellin[gross_amount])\n)",
+      "result": {
+        "visual": "matrix",
+        "sql": "SELECT c.customer_name AS distributor,\n       ROUND(AVG(s.discount_amount * 1.0 / NULLIF(s.gross_amount, 0)), 4) AS avg_of_pct,\n       ROUND(SUM(s.discount_amount) / NULLIF(SUM(s.gross_amount), 0), 4) AS discount_share\nFROM fact_sellin s\nJOIN dim_customer c ON c.customer_id = s.distributor_id\nGROUP BY c.customer_name\nORDER BY SUM(s.gross_amount) DESC, distributor",
+        "totalSql": "SELECT NULL AS distributor,\n       ROUND(AVG(discount_amount * 1.0 / NULLIF(gross_amount, 0)), 4) AS avg_of_pct,\n       ROUND(SUM(discount_amount) / NULLIF(SUM(gross_amount), 0), 4) AS discount_share\nFROM fact_sellin",
+        "head": ["distributor","avg_of_pct","discount_share"],
+        "rows": [
+          ["Hokusei Trading Co.",0.0851,0.0843],
+          ["Setouchi Trading Co.",0.0847,0.0847],
+          ["Tokai Group K.K.",0.0862,0.0847],
+          ["Nangoku Trading Co.",0.0852,0.0864],
+          ["Kyushu Trading Co.",0.0842,0.0837],
+          ["Hokuriku Supply K.K.",0.0854,0.0847],
+          ["Capital Distribution Co.",0.0852,0.0854],
+          ["Bayside Wholesale Co.",0.0856,0.0839],
+          ["Kanto Logistics Co.",0.0851,0.0851],
+          ["Midori Wholesale Co.",0.0869,0.0883],
+          ["Asahi Line K.K.",0.0866,0.0873],
+          ["Sanyo Wholesale Co.",0.0836,0.0834]
+        ],
+        "rowCount": 12,
+        "total": [null,0.0853,0.085],
+        "fmt": {
+          "avg_of_pct": "pct",
+          "discount_share": "pct"
+        },
+        "labels": {
+          "distributor": "Дистрибьютор",
+          "avg_of_pct": "AVERAGE(discount %)",
+          "discount_share": "Discount Share"
+        },
+        "caption": "Матрица по дистрибьюторам: было и стало"
+      },
       "hints": [
         "Складываются только суммы денег: сама скидка и сумма до скидки. Долю получают делением уже сложенного.",
         "Обе величины лежат в таблице отгрузок соседними колонками."
@@ -3158,6 +3252,38 @@
         "dim_product[brand] = \"Nettora\""
       ],
       "solution": "Nettora Revenue :=\nCALCULATE(\n    SUM(fact_sellout[revenue]),\n    dim_product[brand] = \"Nettora\"\n)",
+      "result": {
+        "visual": "matrix",
+        "sql": "SELECT r.region_name AS region,\n       ROUND(SUM(CASE WHEN p.brand = 'Aqualis' THEN f.revenue END), 0) AS revenue,\n       (SELECT ROUND(SUM(f2.revenue), 0)\n        FROM fact_sellout f2\n        JOIN dim_product p2 ON p2.product_id = f2.product_id\n        WHERE p2.brand = 'Nettora') AS nettora\nFROM fact_sellout f\nJOIN dim_customer c ON c.customer_id = f.customer_id\nJOIN dim_region r ON r.region_id = c.region_id\nJOIN dim_product p ON p.product_id = f.product_id\nGROUP BY r.region_name\nHAVING SUM(CASE WHEN p.brand = 'Aqualis' THEN f.revenue END) IS NOT NULL\nORDER BY SUM(CASE WHEN p.brand = 'Aqualis' THEN f.revenue END) DESC, region",
+        "totalSql": "SELECT NULL AS region,\n       ROUND(SUM(CASE WHEN p.brand = 'Aqualis' THEN f.revenue END), 0) AS revenue,\n       ROUND(SUM(CASE WHEN p.brand = 'Nettora' THEN f.revenue END), 0) AS nettora\nFROM fact_sellout f\nJOIN dim_product p ON p.product_id = f.product_id",
+        "head": ["region","revenue","nettora"],
+        "rows": [
+          ["Miyagi",2134346,16165815],
+          ["Hokkaido",1975100,16165815],
+          ["Saitama",1897832,16165815],
+          ["Kanagawa",1884468,16165815],
+          ["Hiroshima",1858711,16165815],
+          ["Aichi",1816691,16165815],
+          ["Chiba",1673659,16165815],
+          ["Tokyo",1323959,16165815],
+          ["Hyogo",853433,16165815],
+          ["Okinawa",769362,16165815],
+          ["Fukuoka",739503,16165815],
+          ["Osaka",567758,16165815]
+        ],
+        "rowCount": 16,
+        "total": [null,18841733,16165815],
+        "fmt": {
+          "revenue": "money",
+          "nettora": "money"
+        },
+        "labels": {
+          "region": "Регион",
+          "revenue": "Total Revenue",
+          "nettora": "Nettora Revenue"
+        },
+        "caption": "Матрица по регионам, на странице срез: бренд «Aqualis»"
+      },
       "hints": [
         "Условие пишется как равенство колонки справочника товаров конкретному значению.",
         "Название бренда — текст, и его берут в кавычки."
@@ -3179,6 +3305,22 @@
         "dim_region[region_name] = \"Tokyo\""
       ],
       "solution": "Nettora Tokyo :=\nCALCULATE(\n    SUM(fact_sellout[revenue]),\n    dim_product[brand] = \"Nettora\",\n    dim_region[region_name] = \"Tokyo\"\n)",
+      "result": {
+        "visual": "card",
+        "sql": "SELECT ROUND(SUM(f.revenue), 0) AS nettora_tokyo\nFROM fact_sellout f\nJOIN dim_customer c ON c.customer_id = f.customer_id\nJOIN dim_region r ON r.region_id = c.region_id\nJOIN dim_product p ON p.product_id = f.product_id\nWHERE p.brand = 'Nettora' AND r.region_name = 'Tokyo'",
+        "head": ["nettora_tokyo"],
+        "rows": [
+          [1691942]
+        ],
+        "rowCount": 1,
+        "fmt": {
+          "nettora_tokyo": "money"
+        },
+        "labels": {
+          "nettora_tokyo": "Nettora Tokyo"
+        },
+        "caption": "Карточка, срезов на странице нет"
+      },
       "hints": [
         "Условия перечисляются через запятую отдельными аргументами, каждое — равенство колонки значению.",
         "Регион берётся из своего справочника, а не из таблицы продаж: в ней лежит только ключ клиента."
