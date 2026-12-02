@@ -1645,6 +1645,78 @@
           "bytes": 79976,
           "duration": 16.8
         },
+        "day-16-another-tool/m0": {
+          "speaker": "manager",
+          "voice": "gemini",
+          "hash": "d77855377e",
+          "chars": 356,
+          "file": "ru/day-16-another-tool/m0.d77855377e.m4a",
+          "bytes": 113645,
+          "duration": 24
+        },
+        "day-16-another-tool/m1": {
+          "speaker": "mori",
+          "voice": "gemini",
+          "hash": "5dd5633697",
+          "chars": 232,
+          "file": "ru/day-16-another-tool/m1.5dd5633697.m4a",
+          "bytes": 64104,
+          "duration": 13.4
+        },
+        "day-17-masks/m0": {
+          "speaker": "manager",
+          "voice": "gemini",
+          "hash": "d7ed376c76",
+          "chars": 225,
+          "file": "ru/day-17-masks/m0.d7ed376c76.m4a",
+          "bytes": 78911,
+          "duration": 16.8
+        },
+        "day-17-masks/m1": {
+          "speaker": "mori",
+          "voice": "gemini",
+          "hash": "56ef4fdbbb",
+          "chars": 176,
+          "file": "ru/day-17-masks/m1.56ef4fdbbb.m4a",
+          "bytes": 54719,
+          "duration": 11.4
+        },
+        "day-18-groups/m0": {
+          "speaker": "manager",
+          "voice": "gemini",
+          "hash": "b4d804cec3",
+          "chars": 202,
+          "file": "ru/day-18-groups/m0.b4d804cec3.m4a",
+          "bytes": 71281,
+          "duration": 15.1
+        },
+        "day-18-groups/m1": {
+          "speaker": "aoki",
+          "voice": "gemini",
+          "hash": "66f8e3ff12",
+          "chars": 157,
+          "file": "ru/day-18-groups/m1.66f8e3ff12.m4a",
+          "bytes": 60816,
+          "duration": 12.9
+        },
+        "day-19-measures/m0": {
+          "speaker": "manager",
+          "voice": "gemini",
+          "hash": "cadb5f828a",
+          "chars": 219,
+          "file": "ru/day-19-measures/m0.cadb5f828a.m4a",
+          "bytes": 65013,
+          "duration": 13.6
+        },
+        "day-19-measures/m1": {
+          "speaker": "mori",
+          "voice": "gemini",
+          "hash": "ad2249e56c",
+          "chars": 84,
+          "file": "ru/day-19-measures/m1.ad2249e56c.m4a",
+          "bytes": 26821,
+          "duration": 5.5
+        },
         "day-2-counting/m0": {
           "speaker": "manager",
           "voice": "gemini",
@@ -1662,6 +1734,24 @@
           "file": "ru/day-2-counting/m1.eaddbbcc2f.m4a",
           "bytes": 79440,
           "duration": 16.8
+        },
+        "day-20-whose-spike/m0": {
+          "speaker": "mori",
+          "voice": "gemini",
+          "hash": "d22ad5060c",
+          "chars": 223,
+          "file": "ru/day-20-whose-spike/m0.d22ad5060c.m4a",
+          "bytes": 63481,
+          "duration": 13.3
+        },
+        "day-20-whose-spike/m1": {
+          "speaker": "manager",
+          "voice": "gemini",
+          "hash": "4f3b7b728c",
+          "chars": 232,
+          "file": "ru/day-20-whose-spike/m1.4f3b7b728c.m4a",
+          "bytes": 76201,
+          "duration": 16.2
         },
         "day-3-shape-of-the-year/m0": {
           "speaker": "aoki",
