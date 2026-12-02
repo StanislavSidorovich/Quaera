@@ -240,7 +240,7 @@ const EN: OverviewPageContent = {
     {
       name: 'SQL for analysts',
       count: tasksLabel(tasksIn('sql')),
-      note: 'From how a table is declared to window functions. You write the query, it runs.',
+      note: 'From SELECT to window functions. You write the query, it runs.',
     },
     {
       name: 'Analytics as a profession',
@@ -442,7 +442,7 @@ const EN: OverviewPageContent = {
     quickStart: {
       title: 'Five minutes to see it',
       steps: [
-        'Open quaera.app and pick SQL for analysts. The first card, How a table is declared, has a Run the example button.',
+        'Open quaera.app and pick SQL for analysts. The first card, Selecting and aliasing, has a Run the example button.',
         'Start a session: up to five tasks, seven to ten minutes.',
         'Open the Sandbox and run any query of your own against the thirteen tables. The schema is under Data.',
       ],

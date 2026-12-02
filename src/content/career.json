@@ -101,7 +101,7 @@
             ]
           }
         ],
-      "skills": ["sql-schema", "sql-select", "sql-where", "sql-order-limit", "sql-null", "sql-aggregate", "sql-group-by", "sql-having", "sql-join-inner", "sql-join-left", "sql-fanout", "sql-case", "sql-cte", "sql-promo-lift", "sql-window-rank", "sql-window-frame", "sql-data-quality", "sql-price-realization", "sql-forecast-accuracy", "sql-business-case"]
+      "skills": ["sql-select", "sql-where", "sql-order-limit", "sql-null", "sql-aggregate", "sql-group-by", "sql-having", "sql-schema", "sql-join-inner", "sql-join-left", "sql-fanout", "sql-case", "sql-cte", "sql-promo-lift", "sql-window-rank", "sql-window-frame", "sql-data-quality", "sql-price-realization", "sql-forecast-accuracy", "sql-business-case"]
     },
     {
       "id": "modeling",
