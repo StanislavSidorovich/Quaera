@@ -59,6 +59,8 @@ export type StoredStepDraft = Omit<StepDraft, 'preview' | 'expected'>;
 export interface StoredDraft {
   stepIndex: number;
   steps: StoredStepDraft[];
+  /** См. TaskDraft.recorded. Нет в старых записях — тогда дубль стережёт `recorded` занятия. */
+  recorded?: boolean;
 }
 
 /**
@@ -138,6 +140,7 @@ export function toStoredDraft(d: TaskDraft): StoredDraft {
   return {
     stepIndex: d.stepIndex,
     steps: d.steps.map(({ preview: _preview, expected: _expected, ...rest }) => rest),
+    ...(d.recorded ? { recorded: true } : {}),
   };
 }
 
@@ -154,6 +157,7 @@ export function toStoredDraft(d: TaskDraft): StoredDraft {
 export function fromStoredDraft(d: StoredDraft): TaskDraft {
   return {
     stepIndex: d.stepIndex,
+    ...(d.recorded ? { recorded: true } : {}),
     steps: d.steps.map((s) => ({
       ...s,
       preview: null,

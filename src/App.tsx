@@ -1786,7 +1786,7 @@ export default function App() {
           /*
            * Реально записанные попытки, а не число задач в очереди. Раньше
            * это было одно и то же: до кнопки-пропуска очередь заканчивалась
-           * только через handleDone на каждой задаче, и «дошёл до конца»
+           * только через зачёт каждой задачи, и «дошёл до конца»
            * означало «решил всё». Пропуск разорвал это равенство — досчитать
            * длиной очереди значило бы приписать человеку решённым и то, что
            * он листнул мимо.
@@ -1814,7 +1814,7 @@ export default function App() {
   }
 
   /**
-   * Записывает попытку в прогресс и SRS. Вынесено из handleDone, чтобы тем же
+   * Записывает попытку в прогресс и SRS. Вынесено из handleSettle, чтобы тем же
    * путём писал режим истории (см. StoryMode): у него нет сессии и своего
    * счётчика recordedTasksRef, поэтому «один раз» он стережёт сам, а сюда
    * приходит уже с решением, которое надо зачесть.
@@ -1837,15 +1837,14 @@ export default function App() {
     );
   }
 
-  function handleDone(task: Task, outcome: TaskOutcome) {
-    // Попытка засчитывается один раз за занятие — см. recordedTasksRef.
-    // Шаг при этом двигается всегда: кнопка «Дальше» обязана вести дальше
-    // и на решённом задании, куда человек просто вернулся посмотреть разбор.
-    if (!recordedTasksRef.current.has(task.id)) {
-      recordedTasksRef.current.add(task.id);
-      recordAttempt(task, outcome);
-    }
-    advance();
+  /**
+   * Задание закрыто — попытка уходит в прогресс сразу, а не по «Дальше»
+   * (см. TaskView.onSettle). Один раз за занятие — см. recordedTasksRef.
+   */
+  function handleSettle(task: Task, outcome: TaskOutcome) {
+    if (recordedTasksRef.current.has(task.id)) return;
+    recordedTasksRef.current.add(task.id);
+    recordAttempt(task, outcome);
   }
 
   /** Скачивает текущий прогресс файлом — см. пояснение у exportProgress в srs/store.ts. */
@@ -2854,7 +2853,8 @@ export default function App() {
                 onOpenSchema={openSchema}
                 isRest={step.isRest}
                 notReadyNote={runtimeNotReadyNote}
-                onDone={(o) => handleDone(step.task, o)}
+                onSettle={(o) => handleSettle(step.task, o)}
+                onDone={advance}
               />
             );
           })()}

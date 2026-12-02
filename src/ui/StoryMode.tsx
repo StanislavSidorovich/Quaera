@@ -77,7 +77,7 @@ import {
  * месте — storyPhases(), — и оба движения выводятся из него.
  *
  * Своего хранилища нет: решения уходят в прогресс через onTaskDone (тот же
- * путь, что handleDone у занятия), а фаза живёт в `screen` приложения.
+ * путь, что handleSettle у занятия), а фаза живёт в `screen` приложения.
  */
 export type StoryPhase =
   | { kind: 'brief' }
@@ -472,12 +472,11 @@ export function StoryMode({
     if (after) onPhase(after);
   }
 
-  function handleTaskDone(task: Task, outcome: TaskOutcome) {
-    if (!recorded.current.has(task.id)) {
-      recorded.current.add(task.id);
-      onTaskDone(task, outcome);
-    }
-    goNext();
+  /** Зачёт в момент «Верно», а не по «Дальше» — см. TaskView.onSettle. */
+  function handleTaskSettle(task: Task, outcome: TaskOutcome) {
+    if (recorded.current.has(task.id)) return;
+    recorded.current.add(task.id);
+    onTaskDone(task, outcome);
   }
 
   if (phase.kind === 'task') {
@@ -545,7 +544,8 @@ export function StoryMode({
           afterClipId={`${mission.id}/a${phase.step}`}
           hideLevel
           panelWords={step.panelWords}
-          onDone={(outcome) => handleTaskDone(step.task, outcome)}
+          onSettle={(outcome) => handleTaskSettle(step.task, outcome)}
+          onDone={goNext}
           glossaryBrief={glossaryRendered[0]}
           glossaryGoal={glossaryRendered[1]}
         />

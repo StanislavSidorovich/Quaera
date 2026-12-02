@@ -109,6 +109,14 @@ export interface StepDraft {
 export interface TaskDraft {
   stepIndex: number;
   steps: StepDraft[];
+  /**
+   * Попытка уже отдана наверх (onSettle). Флаг в черновике, а не только
+   * множество у родителя: черновик живёт столько же, сколько само решение
+   * (занятие, ход кампании), и при возврате на решённое задание или после
+   * перемонтирования экрана второй записи не будет, даже если родительский
+   * счётчик «уже зачёл» успел обнулиться (StoryMode держит его в ref).
+   */
+  recorded?: boolean;
 }
 
 export interface TaskDraftStore {
@@ -266,7 +274,17 @@ interface Props {
   drafts: TaskDraftStore;
   /** Название навыка задания — для пилюли рядом с уровнем. */
   skillTitle: string;
-  onDone: (o: TaskOutcome) => void;
+  /**
+   * Задание закрыто (последний шаг решён или разобран): попытку пора писать
+   * в прогресс и SRS. Зовётся в момент «Верно», а не по кнопке «Дальше»:
+   * до 2026-12-02 запись висела на кнопке, и человек, увидевший «Верно»
+   * и ушедший на главную, терял попытку целиком (аудит Gemini 12-02, п.7).
+   * Один раз на черновик (см. TaskDraft.recorded); родитель всё равно
+   * стережёт дубли по id задания: в dev StrictMode эффект идёт дважды.
+   */
+  onSettle: (o: TaskOutcome) => void;
+  /** Кнопка «Дальше» на последнем шаге: только переход, запись уже сделана в onSettle. */
+  onDone: () => void;
   /** Открывает шторку схемы; с именем таблицы — сразу раскрытой на ней (чип). */
   onOpenSchema: (table?: string) => void;
   /**
@@ -328,6 +346,7 @@ export function TaskView({
   schema,
   drafts,
   skillTitle,
+  onSettle,
   onDone,
   onOpenSchema,
   onOpenLesson,
@@ -515,12 +534,19 @@ export function TaskView({
    * посчитал и не понял, что посчитал, — это не решённое задание, и интервал
    * повторения обязан это отражать.
    */
-  const finish = () =>
-    onDone({
-      correct: draft.steps.length === steps.length && draft.steps.every((s) => s.wasCorrect),
+  const settled = draft.steps.length === steps.length && draft.steps[steps.length - 1]?.solved === true;
+  useEffect(() => {
+    if (!settled || draft.recorded) return;
+    setDraft((d) => ({ ...d, recorded: true }));
+    onSettle({
+      correct: draft.steps.every((s) => s.wasCorrect),
       wrongAttempts: draft.steps.reduce((n, s) => n + s.wrongAttempts, 0),
       hintsUsed: draft.steps.reduce((n, s) => n + s.hintsShown, 0),
     });
+    // Только по смене «закрыто»: исход берётся с черновика в этот момент.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled, draft.recorded]);
+  const finish = () => onDone();
 
   return (
     <>
