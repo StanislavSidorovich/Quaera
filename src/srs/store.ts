@@ -127,12 +127,54 @@ export function parseImportedProgress(raw: string): Progress | null {
 
 export const skillState = (p: Progress, id: string): SkillState => p.skills[id] ?? initialSkillState();
 
-export const today = (d = new Date()): string => d.toISOString().slice(0, 10);
+/**
+ * День по местному календарю, YYYY-MM-DD.
+ *
+ * До 12-04 здесь стоял UTC (`toISOString`), а серия шагала по местным суткам:
+ * у человека в Токио занятие в восемь утра записывалось вчерашним днём,
+ * два занятия одного местного дня могли лечь двумя днями, а одно на стыке
+ * суток рвать серию (аудит 12-02, #22).
+ */
+export const today = (d = new Date()): string => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+/**
+ * Дни до этой даты записаны в `activeDays` по UTC, начиная с неё по местному
+ * календарю. Граница взята с запасом после выкладки правки: день, записанный
+ * новым кодом раньше границы, читается как UTC-день и в худшем случае
+ * прибавляет серии один день, а UTC-день, записанный старым кодом после
+ * границы, мог бы её оборвать. Ошибаться можно только в первую сторону.
+ */
+const LOCAL_DAYS_FROM = '2026-12-15';
+
+/**
+ * Старый UTC-день в местном календаре — это он сам или соседний: у восточных
+ * поясов следующий (08:00 в Токио — ещё вчера по UTC), у западных предыдущий.
+ * Какой именно, из даты не узнать, поэтому засчитываются оба. Серия от этого
+ * может вырасти на день на стыке старых и новых записей, но не обнулится
+ * у человека в UTC+9 сразу после обновления. Схема `Progress` и слияние
+ * копий не меняются: поправка живёт только в чтении.
+ */
+function withLegacyNeighbours(activeDays: string[]): Set<string> {
+  const set = new Set(activeDays);
+  for (const day of activeDays) {
+    if (day >= LOCAL_DAYS_FROM) continue;
+    const noon = new Date(`${day}T12:00:00.000Z`);
+    if (Number.isNaN(noon.getTime())) continue;
+    const eastOfUtc = -noon.getTimezoneOffset();
+    if (eastOfUtc === 0) continue;
+    const shifted = new Date(noon.getTime() + Math.sign(eastOfUtc) * 86400000);
+    set.add(shifted.toISOString().slice(0, 10));
+  }
+  return set;
+}
 
 /** Серия: сколько дней подряд, заканчивая сегодняшним или вчерашним, были занятия. */
 export function streak(activeDays: string[], now = new Date()): number {
   if (!activeDays.length) return 0;
-  const set = new Set(activeDays);
+  const set = withLegacyNeighbours(activeDays);
   const cursor = new Date(now);
   if (!set.has(today(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
@@ -148,7 +190,16 @@ export function streak(activeDays: string[], now = new Date()): number {
 
 export interface AttemptOutcome {
   taskId: string;
+  /** Навыки, в которые попытка пишется всегда: основной навык задания. */
   skills: string[];
+  /**
+   * Попутные навыки задания (`task.alsoTrains`). Пишутся только начатые
+   * (`reps > 0`) и только при успехе. Раньше сюда шёл полный grade: провал
+   * задания ставил `lapses` навыку, которого человек ещё не открывал, а успех
+   * зачитывал его раньше карточки теории (аудит 12-02, #18). Старые `reps`,
+   * записанные так до правки, не чистятся: отличить их от честных нечем.
+   */
+  alsoTrains?: string[];
   correct: boolean;
   wrongAttempts: number;
   hintsUsed: number;
@@ -175,6 +226,12 @@ export function applyAttempt(
   const skills = { ...p.skills };
   for (const id of outcome.skills) {
     skills[id] = reviewFn(skillState(p, id), outcome.grade, now);
+  }
+  if (outcome.grade > 1) {
+    for (const id of outcome.alsoTrains ?? []) {
+      if (outcome.skills.includes(id) || (p.skills[id]?.reps ?? 0) === 0) continue;
+      skills[id] = reviewFn(p.skills[id], outcome.grade, now);
+    }
   }
 
   const day = today(now);

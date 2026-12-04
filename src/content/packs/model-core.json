@@ -305,9 +305,6 @@
       "id": "mdl-003",
       "track": "model",
       "skill": "model-oltp-olap",
-      "alsoTrains": [
-        "model-star"
-      ],
       "level": 3,
       "mode": "predict",
       "title": "Колонку переименовали ночью",
@@ -4744,10 +4741,6 @@
       "id": "mdl-096",
       "track": "model",
       "skill": "model-relationships",
-      "alsoTrains": [
-        "model-many-to-many",
-        "model-filter-context"
-      ],
       "level": 4,
       "mode": "relate",
       "title": "Связи модели: sell-in и sell-out вместе",

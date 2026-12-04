@@ -133,9 +133,17 @@ export function review(state: SkillState, grade: Grade, now = new Date()): Skill
   return next;
 }
 
-/** 0 — не начат, 1 — уверенно освоен. Для полосок прогресса и разблокировки. */
+/**
+ * 0 — не начат, 1 — уверенно освоен. Для полосок прогресса и разблокировки.
+ *
+ * Последний ответ провал — ноль. Раньше формула давала 9% (вес оценки 1/4
+ * при нулевом интервале), и полоска навыка, который человек только что
+ * завалил, росла. Затухание со временем здесь намеренно не заведено: оно
+ * меняет все полосы на главной, решение за хозяином (аудит 12-02, #20, #21).
+ */
 export function mastery(state: SkillState | undefined): number {
   if (!state || state.reps === 0) return 0;
+  if (state.lastGrade === 1) return 0;
   const byInterval = Math.min(1, state.intervalDays / 21);
   const byGrade = (state.lastGrade ?? 1) / 4;
   return Math.round(Math.min(1, 0.35 * byGrade + 0.65 * byInterval) * 100) / 100;
@@ -143,6 +151,75 @@ export function mastery(state: SkillState | undefined): number {
 
 export const isDue = (state: SkillState | undefined, now = new Date()): boolean =>
   !state || new Date(state.dueAt) <= now;
+
+/**
+ * Насколько срочно повторить просроченный навык: больше — раньше.
+ *
+ * Сначала свежие провалы: их обещано вернуть сегодня, и у них нулевой
+ * интервал, то есть памяти держаться не на чем. Дальше относительная
+ * просрочка — сколько интервалов прошло сверх срока. Абсолютная врёт: день
+ * сверх месячного интервала почти ничего не значит, день сверх
+ * двухдневного — половина забытого. Раньше порядок задавал пак, и навык,
+ * стоящий в нём выше, вытеснял проваленный десять минут назад (аудит 12-02, #16).
+ * Делитель не меньше суток, чтобы нулевой интервал не делил на ноль.
+ */
+function dueRank(state: SkillState | undefined, now: Date): number {
+  if (!state) return 0;
+  const overdue = (now.getTime() - Date.parse(state.dueAt)) / (Math.max(1, state.intervalDays) * DAY_MS);
+  return (state.lastGrade === 1 ? 1e6 : 0) + overdue;
+}
+
+/** Задание в очереди занятия, как его видит `planRetry`. */
+export interface QueuedTask {
+  id: string;
+  skill: string;
+  isRest?: boolean;
+  isRetry?: boolean;
+}
+
+/**
+ * Куда и чем вернуть проваленный навык в этом же занятии.
+ *
+ * Экран провала обещает «навык вернётся уже сегодня, на другой задаче», а до
+ * правки не возвращал: оставался только срок через десять минут, то есть
+ * следующее занятие (аудит 12-02, #17). Правила:
+ *
+ * - задание другое: то же самое решалось бы по только что показанному
+ *   эталону, а тренировать нужно приём, не текст условия. Нерешённые вперёд,
+ *   дальше по сложности и режиму (`compareTaskOrder`); свободного задания нет
+ *   (у навыка одно, или все уже стоят в занятии) — повтора нет;
+ * - один раз на навык за занятие: провал в самом повторе или второй провал
+ *   того же навыка не добавляет шагов, хвост конечен. Это же правило делает
+ *   вызов идемпотентным: двойной «Дальше» второй повтор не поставит;
+ * - в хвост, но перед передышкой, если она последняя и ещё впереди: занятие
+ *   кончается знакомым навыком (см. selectSession). Провал в самой передышке
+ *   возвращает навык после неё.
+ *
+ * `queued` выровнен с очередью: `null` на месте карточки приёма. Возвращает
+ * задание и индекс вставки.
+ */
+export function planRetry({
+  queued,
+  failed,
+  tasks,
+  solvedTaskIds,
+}: {
+  queued: (QueuedTask | null)[];
+  failed: Task;
+  tasks: Task[];
+  solvedTaskIds: Set<string>;
+}): { task: Task; at: number } | null {
+  if (queued.some((q) => q?.isRetry && q.skill === failed.skill)) return null;
+  const inQueue = new Set(queued.flatMap((q) => (q ? [q.id] : [])));
+  const pool = tasks.filter((t) => t.skill === failed.skill && t.id !== failed.id && !inQueue.has(t.id));
+  if (!pool.length) return null;
+  const task = [...pool].sort(
+    (a, b) => Number(solvedTaskIds.has(a.id)) - Number(solvedTaskIds.has(b.id)) || compareTaskOrder(a, b)
+  )[0];
+  const last = queued[queued.length - 1];
+  const restAhead = last?.isRest === true && last.id !== failed.id;
+  return { task, at: restAhead ? queued.length - 1 : queued.length };
+}
 
 /** Навык считается доступным, если все его предпосылки хотя бы раз пройдены успешно. */
 export function isUnlocked(skill: Skill, states: Record<string, SkillState>): boolean {
@@ -211,7 +288,9 @@ export function selectSession({
   now = new Date(),
 }: SelectionInput): SessionPick {
   const unlocked = skills.filter((s) => isUnlocked(s, states));
-  const due = unlocked.filter((s) => (states[s.id]?.reps ?? 0) > 0 && isDue(states[s.id], now));
+  const due = unlocked
+    .filter((s) => (states[s.id]?.reps ?? 0) > 0 && isDue(states[s.id], now))
+    .sort((a, b) => dueRank(states[b.id], now) - dueRank(states[a.id], now));
 
   const pickFor = (skillId: string): Task | null => {
     const pool = tasks.filter((t) => t.skill === skillId);

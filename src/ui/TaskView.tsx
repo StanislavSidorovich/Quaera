@@ -320,6 +320,8 @@ interface Props {
   panelWords?: string[];
   /** Это задание — передышка занятия (см. isRest в App.tsx), не обычный шаг. */
   isRest?: boolean;
+  /** Это задание вернуло навык, проваленный раньше в этом занятии (см. isRetry в App.tsx). */
+  isRetry?: boolean;
   /**
    * `task.brief`/`task.goal`, уже размеченные глоссарием (см. GlossaryText.tsx),
    * — приходят только из StoryMode, где есть понятие «дня» и состояние
@@ -357,6 +359,7 @@ export function TaskView({
   hideLevel,
   panelWords,
   isRest,
+  isRetry,
   glossaryBrief,
   glossaryGoal,
   notReadyNote,
@@ -582,6 +585,11 @@ export function TaskView({
           {isRest && (
             <span className="pill" title={t.task.restLabelTitle}>
               {t.task.restLabel}
+            </span>
+          )}
+          {isRetry && (
+            <span className="pill" title={t.task.retryLabelTitle}>
+              {t.task.retryLabel}
             </span>
           )}
           {/*

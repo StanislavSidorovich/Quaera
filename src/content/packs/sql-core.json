@@ -3209,7 +3209,6 @@
       "track": "sql",
       "skill": "sql-group-by",
       "alsoTrains": [
-        "sql-join-inner",
         "sql-aggregate"
       ],
       "level": 2,

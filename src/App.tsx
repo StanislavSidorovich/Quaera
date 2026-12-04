@@ -50,7 +50,7 @@ import { StoryMode, storyPhaseBefore, storyPhases, samePhase, type StoryPhase, t
 import { storyCampaign, storyClosesCampaign, storyFirstMissionOf, storyWeekOf, type StoryMission } from './content/storymode';
 import { TaskView, type TaskDraft, type TaskDraftStore, type TaskOutcome } from './ui/TaskView';
 import { ProseText } from './ui/ProseOps';
-import { gradeFromAttempt, isDue, review, selectSession } from './srs/scheduler';
+import { gradeFromAttempt, isDue, planRetry, review, selectSession } from './srs/scheduler';
 import { applyAttempt, clearedProgress, exportProgress, loadProgress, parseImportedProgress, saveProgress, skillState, streak, today, type Progress } from './srs/store';
 import type { Session } from '@supabase/supabase-js';
 import { signInWithGoogle, signOut, subscribeSession } from './sync/client';
@@ -511,7 +511,13 @@ type Step =
    * не отличим от обычного — «тренажёр вернул то, что я уже решил» читается
    * как баг, а не как задуманная пауза.
    */
-  | { kind: 'task'; task: Task; isRest?: boolean };
+  /**
+   * `isRetry` — этот шаг вернул навык, проваленный раньше в этом же занятии
+   * (см. planRetry в scheduler.ts). Пометка нужна и экрану (иначе «ещё одна
+   * задача на ту же тему» читается как случайность), и самому правилу:
+   * по ней навык второй раз не возвращается.
+   */
+  | { kind: 'task'; task: Task; isRest?: boolean; isRetry?: boolean };
 
 type Screen =
   | { name: 'home' }
@@ -702,7 +708,7 @@ function buildSessionQueue(stored: StoredSession, locale: Locale): Step[] | null
     } else {
       const task = taskById?.get(s.id);
       if (!task) return null;
-      queue.push({ kind: 'task', task, isRest: s.isRest });
+      queue.push({ kind: 'task', task, isRest: s.isRest, isRetry: s.isRetry });
     }
   }
   return queue.length ? queue : null;
@@ -1565,7 +1571,7 @@ export default function App() {
       steps: snapshot.queue.map((s) =>
         s.kind === 'lesson'
           ? { kind: 'lesson', skill: s.lesson.skill }
-          : { kind: 'task', id: s.task.id, isRest: s.isRest }
+          : { kind: 'task', id: s.task.id, isRest: s.isRest, isRetry: s.isRetry }
       ),
       index: snapshot.index,
       maxIndex: snapshot.maxIndex,
@@ -1651,7 +1657,8 @@ export default function App() {
         const task = taskById?.get(step.task.id);
         if (!task || task === step.task) return step;
         changed = true;
-        return { kind: 'task', task };
+        // Пометки передышки и повтора — свойства шага, не текста: переживают смену языка.
+        return { ...step, task };
       });
       return changed ? { ...s, queue } : s;
     });
@@ -1826,7 +1833,8 @@ export default function App() {
         p,
         {
           taskId: task.id,
-          skills: [task.skill, ...(task.alsoTrains ?? [])],
+          skills: [task.skill],
+          alsoTrains: task.alsoTrains,
           correct: outcome.correct,
           wrongAttempts: outcome.wrongAttempts,
           hintsUsed: outcome.hintsUsed,
@@ -1845,6 +1853,41 @@ export default function App() {
     if (recordedTasksRef.current.has(task.id)) return;
     recordedTasksRef.current.add(task.id);
     recordAttempt(task, outcome);
+    if (!outcome.correct) queueRetry(task);
+  }
+
+  /**
+   * Проваленный навык возвращается в этом же занятии на другом задании —
+   * так обещает экран провала (giveUpBody). Правила выбора и места — planRetry.
+   *
+   * Только в занятии, не в миссии линии: состав миссии задан линией,
+   * и чужой шаг в ней сломал бы queueMission (возврат на линию после
+   * «Занятие закончено»). Режим истории сюда не приходит вовсе: он пишет
+   * через recordAttempt мимо handleSettle. Апдейтер чистый, и второй вызов
+   * (двойной «Дальше», двойной прогон в StrictMode) видит уже вставленный
+   * повтор и ничего не добавляет.
+   */
+  function queueRetry(failed: Task) {
+    const solvedTaskIds = new Set(
+      Object.entries(progressRef.current.taskRecords).filter(([, r]) => r.solved).map(([id]) => id)
+    );
+    setScreen((s) => {
+      if (s.name !== 'session' || queueMission(s.queue) !== null) return s;
+      const plan = planRetry({
+        queued: s.queue.map((step) =>
+          step.kind === 'task'
+            ? { id: step.task.id, skill: step.task.skill, isRest: step.isRest, isRetry: step.isRetry }
+            : null
+        ),
+        failed,
+        tasks: activePack.tasks,
+        solvedTaskIds,
+      });
+      if (!plan) return s;
+      const queue = [...s.queue];
+      queue.splice(plan.at, 0, { kind: 'task', task: plan.task, isRetry: true });
+      return { ...s, queue };
+    });
   }
 
   /** Скачивает текущий прогресс файлом — см. пояснение у exportProgress в srs/store.ts. */
@@ -2852,6 +2895,7 @@ export default function App() {
                 }
                 onOpenSchema={openSchema}
                 isRest={step.isRest}
+                isRetry={step.isRetry}
                 notReadyNote={runtimeNotReadyNote}
                 onSettle={(o) => handleSettle(step.task, o)}
                 onDone={advance}

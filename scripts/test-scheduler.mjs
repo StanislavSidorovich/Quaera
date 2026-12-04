@@ -32,6 +32,7 @@ try {
     isDue,
     isUnlocked,
     selectSession,
+    planRetry,
   } = await import(pathToFileURL(path.join(outDir, 'srs', 'scheduler.js')).href);
 
   let failed = 0;
@@ -336,8 +337,179 @@ try {
     assertEq('selectSession: пустой граф не называет передышку', restTaskId, null);
   }
 
-  console.log(`\n${failed ? `FAILED: ${failed}` : 'OK: все проверки планировщика прошли'}`);
+  // --- selectSession: просроченные по порядку важности, а не по порядку пака.
+  //
+  // Раньше `take(due, …)` брал первые просроченные по порядку пака: навык,
+  // проваленный десять минут назад, уступал место навыку, который просрочен
+  // на день при интервале в месяц, если тот стоял в паке выше. Порядок теперь:
+  // сначала свежие провалы, затем по относительной просрочке
+  // (сколько интервалов прошло сверх срока).
+  {
+    const now = new Date('2026-03-01T12:00:00.000Z');
+    const st = (intervalDays, overdueDays, lastGrade) => ({
+      ...initialSkillState(),
+      reps: 3,
+      lastGrade,
+      intervalDays,
+      lastReviewedAt: new Date(now.getTime() - DAY(intervalDays + overdueDays)).toISOString(),
+      dueAt: new Date(now.getTime() - DAY(overdueDays)).toISOString(),
+    });
+    // Порядок пака: a, b, c, d. Слабее всех по просрочке a, сильнее d.
+    const skills = [skill('a', 1), skill('b', 1), skill('c', 1), skill('d', 1)];
+    const tasks = [task('t-a', 'a'), task('t-b', 'b'), task('t-c', 'c'), task('t-d', 'd')];
+    const states = {
+      a: st(30, 1, 4), // 1/30 интервала сверх срока
+      b: st(2, 1, 3), // 1/2
+      c: { ...st(0, 0, 1), dueAt: new Date(now.getTime() - 5 * 60_000).toISOString() }, // провал 15 минут назад
+      d: st(2, 4, 2), // 4/2
+    };
+    const solved = new Set(['t-a', 't-b', 't-d']);
+    // size 4: потолок повторений size - 2 = 2, передышки нет (все просрочены).
+    const { tasks: session } = selectSession({ skills, tasks, states, solvedTaskIds: solved, size: 4, maxNewSkills: 0, now });
+    const firstTwo = session.slice(0, 2).map((t) => t.skill).sort().join(',');
+    assertEq('selectSession: в потолок повторений идут свежий провал и самый просроченный', firstTwo, 'c,d');
+    assertEq('selectSession: свежий провал идёт первым шагом', session[0]?.skill, 'c');
+  }
+
+  // --- mastery: провал не даёт ни процента освоенности.
+  {
+    const lapsed = { ...initialSkillState(), reps: 3, lastGrade: 1, intervalDays: 0 };
+    assertEq('mastery: последний ответ провал → 0', mastery(lapsed), 0);
+    const ok2 = { ...initialSkillState(), reps: 1, lastGrade: 2, intervalDays: 1 };
+    assertTrue('mastery: успех после провала снова больше нуля', mastery(ok2) > 0);
+  }
+
+  // --- planRetry: проваленный навык возвращается в этом же занятии на другом задании.
+  {
+    const ok = typeof planRetry === 'function';
+    assertTrue('planRetry: функция есть', ok, 'planRetry не экспортирована из scheduler.ts');
+    if (ok) {
+      const tasks = [task('t-a1', 'a', 1), task('t-a2', 'a', 1), task('t-a3', 'a', 2), task('t-b1', 'b'), task('t-c1', 'c'), task('t-one', 'one')];
+      const q = (id, skillId, extra = {}) => ({ id, skill: skillId, ...extra });
+      const failedA = tasks[0];
+      const base = [null, q('t-a1', 'a'), q('t-b1', 'b'), q('t-c1', 'c', { isRest: true })];
+
+      const r = planRetry({ queued: base, failed: failedA, tasks, solvedTaskIds: new Set(['t-a2']) });
+      assertTrue('planRetry: задание другое, не проваленное', r && r.task.id !== 't-a1', `получено ${r?.task.id}`);
+      assertEq('planRetry: нерешённое задание навыка раньше решённого', r?.task.id, 't-a3');
+      assertEq('planRetry: повтор встаёт перед передышкой, она остаётся последней', r?.at, 3);
+
+      const noRest = [q('t-a1', 'a'), q('t-b1', 'b')];
+      assertEq('planRetry: без передышки повтор в хвост', planRetry({ queued: noRest, failed: failedA, tasks, solvedTaskIds: new Set() })?.at, 2);
+
+      // Провал в самой передышке: возвращается после неё, в самый хвост.
+      const restFail = [q('t-b1', 'b'), q('t-a1', 'a', { isRest: true })];
+      assertEq('planRetry: провал в передышке возвращается после неё', planRetry({ queued: restFail, failed: failedA, tasks, solvedTaskIds: new Set() })?.at, 2);
+
+      // Провал в самом повторе: второй раз не возвращаем, хвост конечен.
+      const retryFail = [q('t-a1', 'a'), q('t-b1', 'b'), q('t-a2', 'a', { isRetry: true })];
+      assertEq('planRetry: провал в повторе не возвращает навык второй раз', planRetry({ queued: retryFail, failed: tasks[1], tasks, solvedTaskIds: new Set() }), null);
+
+      // Двойной клик и повторный вызов: повтор навыка в очереди уже стоит.
+      const once = planRetry({ queued: noRest, failed: failedA, tasks, solvedTaskIds: new Set() });
+      const after = [...noRest];
+      after.splice(once.at, 0, q(once.task.id, 'a', { isRetry: true }));
+      assertEq('planRetry: второй вызов на тот же провал не добавляет второй повтор', planRetry({ queued: after, failed: failedA, tasks, solvedTaskIds: new Set() }), null);
+
+      // У навыка одно задание: то же задание не повторяем (ответ только что показан).
+      assertEq('planRetry: у навыка одно задание — повтора нет', planRetry({ queued: [q('t-one', 'one')], failed: tasks[5], tasks, solvedTaskIds: new Set() }), null);
+
+      // Все прочие задания навыка уже стоят в занятии.
+      const full = [q('t-a1', 'a'), q('t-a2', 'a'), q('t-a3', 'a')];
+      assertEq('planRetry: свободного задания навыка нет — повтора нет', planRetry({ queued: full, failed: failedA, tasks, solvedTaskIds: new Set() }), null);
+    }
+  }
+
+  await storeChecks(fail, ok, assertEq, assertTrue);
+  console.log(`\n${failed ? `FAILED: ${failed}` : 'OK: все проверки планировщика и хранилища прошли'}`);
   if (failed) process.exitCode = 1;
 } finally {
   rmSync(outDir, { recursive: true, force: true });
+}
+
+/**
+ * Хранилище прогресса: `alsoTrains`, местная дата и серия дней.
+ *
+ * Отдельной сборкой в CommonJS, как в test-merge.mjs: `srs/store.ts`
+ * импортирует соседей без расширения, и ESM-загрузчик Node их не найдёт.
+ * Часовой пояс ставится на время проверок и возвращается: серия и «сегодня»
+ * считаются по местному календарю, а он у машины, где идёт гейт, любой.
+ */
+async function storeChecks(fail, ok, assertEq, assertTrue) {
+  const { writeFileSync } = await import('node:fs');
+  const { createRequire } = await import('node:module');
+  const dir = mkdtempSync(path.join(tmpdir(), 'quaera-store-'));
+  const prevTz = process.env.TZ;
+  try {
+    execSync(
+      `npx tsc "${path.join(root, 'src/srs/store.ts')}" ` +
+        `--target ES2020 --module CommonJS --moduleResolution node ` +
+        `--rootDir "${path.join(root, 'src')}" --outDir "${dir}" --skipLibCheck`,
+      { cwd: root, stdio: 'inherit' }
+    );
+    writeFileSync(path.join(dir, 'package.json'), '{"type":"commonjs"}');
+    const require = createRequire(import.meta.url);
+    const { applyAttempt, emptyProgress, today, streak } = require(path.join(dir, 'srs', 'store.js'));
+    const { review, initialSkillState } = require(path.join(dir, 'srs', 'scheduler.js'));
+
+    // --- alsoTrains: только начатые навыки и только при успехе.
+    {
+      const now = new Date('2026-03-01T12:00:00.000Z');
+      const started = { ...initialSkillState(), reps: 2, lastGrade: 3, intervalDays: 5 };
+      const legacy = { ...initialSkillState(), reps: 1, lastGrade: 1, lapses: 1 }; // старый след alsoTrains
+      const base = { ...emptyProgress(), skills: { c: started, old: legacy } };
+      const outcome = (correct, grade) => ({
+        taskId: 't1',
+        skills: ['a'],
+        alsoTrains: ['b', 'c', 'old'],
+        correct,
+        wrongAttempts: 0,
+        hintsUsed: 0,
+        grade,
+      });
+      const win = applyAttempt(base, outcome(true, 4), review, now);
+      assertEq('alsoTrains: неначатый навык не трогается', win.skills.b, undefined);
+      assertEq('alsoTrains: начатый навык растёт при успехе', win.skills.c?.reps, 3);
+      assertEq('alsoTrains: основной навык записан', win.skills.a?.reps, 1);
+      const loss = applyAttempt(base, outcome(false, 1), review, now);
+      assertEq('alsoTrains: провал не пишется в соседний навык', loss.skills.c, started);
+      assertEq('alsoTrains: провал не создаёт соседний навык', loss.skills.b, undefined);
+      assertEq('alsoTrains: провал основного навыка записан', loss.skills.a?.lapses, 1);
+      assertEq('alsoTrains: старые reps от прежних записей не чистятся', loss.skills.old, legacy);
+    }
+
+    // --- Местная дата и серия у человека в UTC+9.
+    process.env.TZ = 'Asia/Tokyo';
+    {
+      // 08:30 по Токио 4 декабря — это ещё 3 декабря по UTC.
+      assertEq('today: местная дата, а не UTC', today(new Date('2026-12-03T23:30:00.000Z')), '2026-12-04');
+
+      // Занятия в 08:00 по Токио 1–3 декабря записаны старым кодом в UTC: 30.11, 1.12, 2.12.
+      const legacyDays = ['2026-11-30', '2026-12-01', '2026-12-02'];
+      const morning4 = new Date('2026-12-03T23:10:00.000Z'); // 08:10 Токио 4 декабря, ещё не занимался
+      // Старый UTC-день засчитывается вместе с соседним (местный день неизвестен),
+      // поэтому серия может вырасти на день, но не оборваться: 3 или 4, не 0 и не 1.
+      const before = streak(legacyDays, morning4);
+      assertTrue('streak: после обновления серия UTC+9 не обнулилась (утро до занятия)', before === 3 || before === 4, `получено ${before}`);
+      const p = applyAttempt(
+        { ...emptyProgress(), activeDays: legacyDays },
+        { taskId: 't1', skills: ['a'], correct: true, wrongAttempts: 0, hintsUsed: 0, grade: 4 },
+        review,
+        morning4
+      );
+      assertEq('activeDays: новое занятие пишется местной датой', p.activeDays[p.activeDays.length - 1], '2026-12-04');
+      const joined = streak(p.activeDays, morning4);
+      assertTrue('streak: старые UTC-дни и новый местный день — одна серия', joined === before + 1, `было ${before}, стало ${joined}`);
+
+      // Новые записи без поправки: пропущенный местный день серию рвёт.
+      assertEq('streak: пропуск в новых днях рвёт серию', streak(['2026-12-20', '2026-12-22'], new Date('2026-12-22T03:00:00.000Z')), 1);
+      assertEq('streak: пусто — ноль', streak([], morning4), 0);
+    }
+  } catch (e) {
+    fail('store', String(e?.stack ?? e));
+  } finally {
+    if (prevTz === undefined) delete process.env.TZ;
+    else process.env.TZ = prevTz;
+    rmSync(dir, { recursive: true, force: true });
+  }
 }

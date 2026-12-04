@@ -386,6 +386,34 @@ function checkCodeLocaleNeutral(pack) {
  * означают не косметический дефект, а тему, которая либо не откроется никогда,
  * либо откроется раньше того, на чём держится.
  */
+/**
+ * Попутный навык задания (`alsoTrains`) не выше основного по tier и не его
+ * потомок в графе (не требует основного навыка, прямо или через цепочку).
+ *
+ * Карточка теории показывается только по `task.skill`: цель выше или ниже
+ * по графу зачлась бы раньше, чем человек её увидит (ROADMAP §8). Хранилище
+ * с 12-04 пишет попутный навык только начатым и только при успехе, но гейт
+ * держит и сам контент: такое ребро в задании — ошибка в мысли о графе,
+ * а не только в последствиях (аудит 12-02, #18, #19).
+ */
+function checkAlsoTrains(pack, t) {
+  const byId = new Map(pack.skills.map((s) => [s.id, s]));
+  const main = byId.get(t.skill);
+  if (!main) return;
+  const requires = (id, target, seen = new Set()) => {
+    if (id === target) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return (byId.get(id)?.prereqs ?? []).some((p) => requires(p, target, seen));
+  };
+  for (const id of t.alsoTrains ?? []) {
+    const also = byId.get(id);
+    if (!also) continue;
+    if (also.tier > main.tier) fail(t.id, `alsoTrains «${id}» (tier ${also.tier}) выше основного навыка «${t.skill}» (tier ${main.tier})`);
+    if (id !== t.skill && requires(id, t.skill)) fail(t.id, `alsoTrains «${id}» — потомок основного навыка «${t.skill}» в графе`);
+  }
+}
+
 function checkGraph(pack) {
   const skillIds = new Set(pack.skills.map((s) => s.id));
   if (skillIds.size !== pack.skills.length) fail(pack.id, 'дублирующиеся id скиллов');
@@ -792,6 +820,7 @@ for (const packId of packs) {
     taskIds.add(t.id);
     if (!skillIds.has(t.skill)) fail(t.id, `неизвестный скилл «${t.skill}»`);
     for (const s of t.alsoTrains ?? []) if (!skillIds.has(s)) fail(t.id, `неизвестный скилл в alsoTrains: «${s}»`);
+    checkAlsoTrains(pack, t);
     if (!t.hints?.length && !t.steps) fail(t.id, 'нет подсказок');
     if (!t.explain || t.explain.length < 80) fail(t.id, 'разбор слишком короткий или отсутствует');
     if (!t.brief || !t.goal) fail(t.id, 'нет бизнес-постановки или формулировки результата');

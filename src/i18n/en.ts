@@ -950,6 +950,8 @@ export const en = {
     /** См. комментарий в ru.ts: пилюля передышки и её tooltip. */
     restLabel: 'Breather',
     restLabelTitle: 'A task you already solved, placed here on purpose so the skill feels solid, not by mistake.',
+    retryLabel: 'Again',
+    retryLabelTitle: "This technique didn't work out earlier in the session. Here it is again, on a different task.",
     modePredict: 'Predict the result',
     modeOrder: 'Put the steps in order',
     /** См. комментарий в ru.ts. */

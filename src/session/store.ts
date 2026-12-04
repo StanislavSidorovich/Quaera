@@ -33,9 +33,12 @@ const KEY = 'quaera.session.v1';
  * `isRest` у задачи — та же пометка передышки, что и в Step (см. App.tsx):
  * без неё восстановленное занятие (F5, «Вернуться к занятию») забывало бы,
  * что шаг задуман как пауза, и человек снова читал бы уже решённое задание
- * как сбой тренажёра.
+ * как сбой тренажёра. `isRetry` — то же для повтора проваленного навыка:
+ * без неё после F5 навык мог бы вернуться второй раз.
  */
-export type StoredStep = { kind: 'lesson'; skill: string } | { kind: 'task'; id: string; isRest?: boolean };
+export type StoredStep =
+  | { kind: 'lesson'; skill: string }
+  | { kind: 'task'; id: string; isRest?: boolean; isRetry?: boolean };
 
 /**
  * Черновик шага задания без `preview`/`expected`.
